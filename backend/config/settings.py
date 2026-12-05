@@ -67,6 +67,12 @@ CACHES = {
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 
+# Behind a reverse proxy every request arrives from the proxy; tell DRF how many proxies to
+# skip in X-Forwarded-For so throttling counts real clients, not the proxy.
+NUM_PROXIES = (
+    int(os.environ["DJANGO_NUM_PROXIES"]) if os.environ.get("DJANGO_NUM_PROXIES") else None
+)
+
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
@@ -76,6 +82,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"anon": "30/min"},
     "EXCEPTION_HANDLER": "trips.views.api_exception_handler",
+    "NUM_PROXIES": NUM_PROXIES,
 }
 
 LANGUAGE_CODE = "en-us"

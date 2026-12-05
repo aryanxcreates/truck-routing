@@ -235,4 +235,4 @@ npm run build
 - **Open-Meteo free-tier limits** count every location in a batch as a call (600/min). Caching keeps normal use well within that, and when the limit is hit the API fails fast with a clear message. Production should use a commercial key.
 - **POI search.** Mapbox Geocoding v6 finds addresses and places but not businesses or landmarks. The Search Box API would add POIs.
 - **Redis across instances.** Point every app instance at the same managed Redis (e.g. ElastiCache) so the weather cache and throttle counters are shared.
-- **Deployment plan:** frontend on **Vercel** (`VITE_API_BASE_URL` pointing at the API); backend on **AWS EC2** with gunicorn behind nginx (TLS), `DJANGO_DEBUG=False`, `ALLOWED_HOSTS`/`CORS_ALLOWED_ORIGINS` set to the real domains, and Redis via ElastiCache or a container.
+- **Deployment:** frontend on **Vercel**; backend on **AWS EC2** with Docker Compose: Caddy (automatic HTTPS) → gunicorn/Django (`DJANGO_DEBUG=False`) → Redis. Step-by-step guide in [DEPLOY.md](DEPLOY.md).
