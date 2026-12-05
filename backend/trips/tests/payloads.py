@@ -13,6 +13,7 @@ def open_meteo_location(
     snow=0.0,
     hours=FORECAST_HOURS,
     units=("mph", "mph", "inch", "inch"),
+    start=FORECAST_START,
 ):
     speed_unit, gust_unit, rain_unit, snow_unit = units
     return {
@@ -24,7 +25,7 @@ def open_meteo_location(
             "snowfall": snow_unit,
         },
         "hourly": {
-            "time": [FORECAST_START + 3600 * hour for hour in range(hours)],
+            "time": [start + 3600 * hour for hour in range(hours)],
             "wind_speed_10m": [wind] * hours,
             "wind_gusts_10m": [gust] * hours,
             "rain": [rain] * hours,

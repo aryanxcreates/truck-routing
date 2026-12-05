@@ -68,6 +68,7 @@ MAX_DEPARTURE_PAST_MINUTES: Final = 15
 MAX_DEPARTURE_AHEAD_DAYS: Final = 7
 MIN_PLACE_QUERY_LENGTH: Final = 3
 MAX_PLACE_QUERY_LENGTH: Final = 200
+SAME_PLACE_DECIMALS: Final = 3  # origin and destination within ~100 m count as the same place
 MAX_HEATMAP_ROUTES: Final = 3
 MAX_HEATMAP_ROUTE_POINTS: Final = 5_000
 
