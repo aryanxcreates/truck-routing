@@ -1,0 +1,12 @@
+{
+  "editor.formatOnSave": true,
+  "[typescript][typescriptreact][json][css]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.codeActionsOnSave": { "source.organizeImports": "explicit" }
+  },
+  "eslint.workingDirectories": ["frontend"],
+  "python.defaultInterpreterPath": "backend/.venv/bin/python"
+}
