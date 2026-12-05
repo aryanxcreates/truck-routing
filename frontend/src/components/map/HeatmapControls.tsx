@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
+import { HeatmapLegend } from '@/components/map/HeatmapLegend'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
@@ -134,11 +135,14 @@ export function HeatmapControls({
           const Icon = METRIC_ICONS[key]
           return (
             <ToggleGroupItem key={key} value={key} className="flex-1">
-              <Icon aria-hidden /> {HEATMAP_METRICS[key].label}
+              <Icon aria-hidden />
+              <span className="max-sm:sr-only">{HEATMAP_METRICS[key].label}</span>
             </ToggleGroupItem>
           )
         })}
       </ToggleGroup>
+
+      <HeatmapLegend metric={metric} />
     </div>
   )
 }

@@ -8,6 +8,8 @@ export type HeatmapMetric = 'risk' | 'wind' | 'rain' | 'snow'
 
 interface MetricConfig {
   label: string
+  /** Unit of the raw values, for the legend; empty for the unitless risk scale. */
+  unit: string
   /** Feature property prefix: `k12` is the risk value at hour 12. */
   prefix: string
   /** Value that maps to full weight: the No Travel threshold, so colours match the risk table. */
@@ -15,10 +17,10 @@ interface MetricConfig {
 }
 
 export const HEATMAP_METRICS: Record<HeatmapMetric, MetricConfig> = {
-  risk: { label: 'Risk', prefix: 'k', max: 4 },
-  wind: { label: 'Wind', prefix: 'w', max: 55 },
-  rain: { label: 'Rain', prefix: 'r', max: 1 },
-  snow: { label: 'Snow', prefix: 's', max: 3 },
+  risk: { label: 'Risk', unit: '', prefix: 'k', max: 4 },
+  wind: { label: 'Wind', unit: 'mph', prefix: 'w', max: 55 },
+  rain: { label: 'Rain', unit: 'in/hr', prefix: 'r', max: 1 },
+  snow: { label: 'Snow', unit: 'in/hr', prefix: 's', max: 3 },
 }
 
 const METRIC_KEYS = Object.keys(HEATMAP_METRICS) as HeatmapMetric[]

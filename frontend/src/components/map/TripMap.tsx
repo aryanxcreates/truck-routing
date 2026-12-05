@@ -1,9 +1,10 @@
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import Map, { NavigationControl, Popup, type MapMouseEvent } from 'react-map-gl/mapbox'
 
 import { CheckpointLayer, type CheckpointProperties } from '@/components/map/CheckpointLayer'
 import { CheckpointPopup } from '@/components/map/CheckpointPopup'
-import { MapLegend } from '@/components/map/MapLegend'
+import { RouteLabels } from '@/components/map/RouteLabels'
 import { RouteLayers } from '@/components/map/RouteLayers'
 import { MAPBOX_TOKEN } from '@/lib/config'
 import { INITIAL_VIEW, LAYER_IDS, MAP_ID, MAP_STYLE } from '@/lib/map'
@@ -15,6 +16,8 @@ interface TripMapProps {
   hoveredRouteId: string | null
   onSelectRoute: (routeId: string) => void
   onHoverRoute: (routeId: string | null) => void
+  /** A plan is being computed: dim the map and say so. */
+  isLoading: boolean
   children?: React.ReactNode
 }
 
@@ -23,7 +26,17 @@ interface PopupTarget {
   index: number
 }
 
-const INTERACTIVE_LAYERS = [LAYER_IDS.checkpoints, LAYER_IDS.routeCasing]
+const INTERACTIVE_LAYERS = [LAYER_IDS.checkpoints, LAYER_IDS.routeLabels, LAYER_IDS.routeCasing]
+/** Layers whose features carry a route `id`: clicking selects, hovering highlights. */
+const ROUTE_LAYERS: readonly string[] = [LAYER_IDS.routeLabels, LAYER_IDS.routeCasing]
+
+/** The route under the pointer (its line or its letter badge), if any. */
+function routeIdAt(event: MapMouseEvent): string | null {
+  const feature = event.features?.[0]
+  return feature?.layer && ROUTE_LAYERS.includes(feature.layer.id)
+    ? (feature.properties as { id: string }).id
+    : null
+}
 
 export function TripMap({
   routes,
@@ -31,6 +44,7 @@ export function TripMap({
   hoveredRouteId,
   onSelectRoute,
   onHoverRoute,
+  isLoading,
   children,
 }: TripMapProps) {
   const [popup, setPopup] = useState<PopupTarget | null>(null)
@@ -48,19 +62,14 @@ export function TripMap({
       return
     }
     setPopup(null)
-    if (feature?.layer?.id === LAYER_IDS.routeCasing) {
-      onSelectRoute((feature.properties as { id: string }).id)
-    }
+    const routeId = routeIdAt(event)
+    if (routeId) onSelectRoute(routeId)
   }
 
   function handleMouseMove(event: MapMouseEvent) {
     const feature = event.features?.[0]
     setCursor(feature ? 'pointer' : '')
-    onHoverRoute(
-      feature?.layer?.id === LAYER_IDS.routeCasing
-        ? (feature.properties as { id: string }).id
-        : null,
-    )
+    onHoverRoute(routeIdAt(event))
   }
 
   return (
@@ -86,6 +95,11 @@ export function TripMap({
         hoveredRouteId={hoveredRouteId}
       />
       <CheckpointLayer routes={routes} selectedRouteId={selectedRouteId} />
+      <RouteLabels
+        routes={routes}
+        selectedRouteId={selectedRouteId}
+        hoveredRouteId={hoveredRouteId}
+      />
       {popupRoute && popupCheckpoint && (
         <Popup
           longitude={popupCheckpoint.lon}
@@ -104,9 +118,17 @@ export function TripMap({
           />
         </Popup>
       )}
-      <div className="pointer-events-none absolute top-2.5 left-2.5 lg:top-auto lg:bottom-8">
-        <MapLegend />
-      </div>
+      {isLoading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-background/40 backdrop-blur-[1px]">
+          <p
+            className="flex items-center gap-2 rounded-full bg-background px-4 py-2 text-sm font-medium shadow-lg ring-1 ring-foreground/10"
+            role="status"
+          >
+            <Loader2 className="size-4 animate-spin text-primary" aria-hidden />
+            Checking the forecast along each route…
+          </p>
+        </div>
+      )}
     </Map>
   )
 }

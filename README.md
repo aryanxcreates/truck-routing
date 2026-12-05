@@ -1,8 +1,10 @@
-# SafeHaul: Weather-Aware Truck Routing
+# SafeTruckRouting: Weather-Aware Truck Routing
 
-SafeHaul helps a truck driver pick the safest route. Enter an origin, a destination, a departure time and the load weight. The app asks Mapbox for up to three driving routes and places a weather checkpoint every 10, 25 or 50 miles. Each checkpoint gets the Open-Meteo forecast for the hour the truck is expected to **arrive there**. It then scores wind, rain and snow against the risk table, applies the load-weight wind rules, and recommends the route with the least severe exposure, using travel time to break ties. Routes, risk-coloured checkpoints and a 0–48 h corridor weather heatmap are drawn on an interactive map.
+**Live app:** https://safetruckrouting.vercel.app · **API:** https://184-196-119-36.sslip.io/api/health/
 
-> _Screenshot placeholder: add `docs/screenshot.png` once deployed._
+SafeTruckRouting helps a truck driver pick the safest route. Enter an origin, a destination, a departure time and the load weight. The app asks Mapbox for up to three driving routes and places a weather checkpoint every 10, 25 or 50 miles. Each checkpoint gets the Open-Meteo forecast for the hour the truck is expected to **arrive there**. It then scores wind, rain and snow against the risk table, applies the load-weight wind rules, and recommends the route with the least severe exposure, using travel time to break ties. Routes, risk-coloured checkpoints and a 0–48 h corridor weather heatmap are drawn on an interactive map.
+
+![SafeTruckRouting: two routes from Dallas to Atlanta with risk-coloured checkpoints and the corridor weather heatmap](docs/screenshot.png)
 
 ---
 
@@ -12,7 +14,7 @@ SafeHaul helps a truck driver pick the safest route. Enter an origin, a destinat
 flowchart LR
   subgraph Browser["React + TypeScript (Vite)"]
     Form[TripForm<br/>react-hook-form + zod] --> Q[TanStack Query]
-    Q --> Cards[Route cards<br/>RiskStrip + banner]
+    Q --> Cards[Route cards<br/>RouteRiskSummary + RiskStrip]
     Q --> Map[Mapbox GL map<br/>line / circle / heatmap layers]
   end
 
@@ -57,7 +59,7 @@ flowchart LR
 | **TanStack Query** | Loading/error/cache state for server data; request cancellation for autocomplete |
 | **react-hook-form + zod** | Typed form state and validation, with server 400s mapped back onto fields |
 | **react-map-gl (Mapbox GL JS)** | WebGL sources/layers, so thousands of features never become DOM nodes |
-| **date-fns, Sonner, lucide-react** | Small, tree-shakeable date formatting, toasts and icons |
+| **date-fns, Sonner, lucide-react** | Small, tree-shakeable date formatting, error toasts and icons |
 
 ## Local setup
 
@@ -150,6 +152,18 @@ The trip's `departure_time` and `load_weight_lb`, plus `routes`: the plan's rout
   "wind": [[12.1, 13.0, "..."]], "rain": [[0.0, "..."]], "snow": [[0.0, "..."]], "risk": [[0, 0, "..."]] }
 ```
 
+## User interface
+
+| Area | What it does |
+|---|---|
+| **Trip form** | Place autocomplete (Mapbox, US), departure date and time, load weight with a hint showing which wind rules apply, and the checkpoint interval. After a plan arrives it **collapses into a one-line summary** ("Dallas → Atlanta · Sat, Dec 5, 11:45 PM · 35,000 lb · every 25 mi") with an **Edit trip** button, so the results sit at the top. |
+| **Recent trips** | Like Google Maps, the last 5 trips planned in this browser are listed under the form. One click refills origin, destination, load and interval; departure is left alone because it is usually in the past. Stored in `localStorage` and validated with zod on read; no account needed. |
+| **Route cards** | Letter badge (A/B/C, same as on the map), distance, drive time, arrival, the overall risk in words ("Mostly low risk"), chips only for dangerous miles ("25 mi no travel"), and a risk strip from start to destination with a key of miles per level. The recommended card explains **why** it won. |
+| **Notices** | "Only 2 routes found", unscored miles beyond the forecast, and "No safe route at this departure time" appear inline above the cards. Only request failures use toasts. |
+| **Map** | All routes, with the selected one highlighted; A/B/C badges on each line (click to select); risk-coloured checkpoints for the selected route, each with a popup (arrival time, wind/gusts, rain, snow, and which rule triggered the risk). The map dims with a status message while a plan loads. |
+| **Heatmap panel** | On/off switch, a 0–48 h slider with play/pause, Risk / Wind / Rain / Snow metrics, and a legend: risk colours always, plus a 0 → No Travel threshold scale for wind, rain and snow. |
+| **Phones** | The map stacks above the sidebar, the heatmap panel shrinks to icon buttons without the legend, and routes are fitted with smaller padding. |
+
 ## How risk is calculated
 
 **Per checkpoint**
@@ -191,7 +205,7 @@ Miles are compared at 0.1 mi and time at 1 minute, so floating-point noise never
 - **Heatmap hours are counted from departure** (rounded to the nearest hour), from +0 h to +48 h.
 - **Travel time uses Mapbox `driving` durations as-is,** with no truck speed or hours-of-service adjustment.
 - **US-focused geocoding** (`country=us`), since the rules use miles, mph and pounds.
-- **No auth and no database models, by design.** The app is stateless: every request is a pure function of its inputs plus cached third-party data, and Django's default SQLite exists only because Django expects a database.
+- **No auth and no database models, by design.** The backend is stateless: every request is a pure function of its inputs plus cached third-party data, and Django's default SQLite exists only because Django expects a database. Recent trips live only in the user's browser (`localStorage`).
 
 ## Caching strategy
 
@@ -211,12 +225,21 @@ In practice a cold Chicago → Denver plan takes ~1.3 s and a warm one ~0.1 s; t
 - Heatmap weights are normalised by each metric's No Travel threshold (wind/55, rain/1.0, snow/3.0, risk/4), so colours line up with the table. The radius follows the grid spacing at every zoom.
 - The backend simplifies route geometry (Douglas–Peucker, ~20 m) and rounds coordinates, keeping a cross-country plan around 50–100 KB.
 
+## Deployment
+
+| Part | Where | How |
+|---|---|---|
+| Frontend | https://safetruckrouting.vercel.app | Vercel, root directory `frontend`; every push to `main` redeploys |
+| Backend | https://184-196-119-36.sslip.io/api/ | AWS EC2 (us-east-1, t3.micro) running Docker Compose: **Caddy** (automatic Let's Encrypt HTTPS, gzip) → **gunicorn/Django** (`DJANGO_DEBUG=False`) → **Redis** |
+
+`sslip.io` turns the server's Elastic IP into a hostname, so HTTPS works without buying a domain. Step-by-step setup, everyday commands and troubleshooting are in [DEPLOY.md](DEPLOY.md).
+
 ## Tests and linting
 
 ```bash
 # Backend
 cd backend
-pytest                      # 123 tests: risk boundaries, load rules, checkpoints, ranking,
+pytest                      # 124 tests: risk boundaries, load rules, checkpoints, ranking,
                             # weather parsing/caching, heatmap grid, API happy/error paths
 ruff check . && ruff format --check .
 
@@ -228,11 +251,14 @@ npm run format:check        # Prettier
 npm run build
 ```
 
+## Design decisions
+
+- **Up to 3 routes, never invented ones.** The app asks Mapbox for alternatives (`alternatives=true`, at most 3 routes). Mapbox only returns alternatives that are genuinely different and not much longer, so long trips often get 2. The app then shows the 2 real routes and a notice, rather than forcing a third route through an artificial via point that no dispatcher would choose. If exactly 3 were a product requirement, via-point alternatives labelled as detours would be the next step.
+- **No Travel outranks everything.** The brief ranks by Severe miles first; a route with any No Travel checkpoint is not drivable, so it ranks below every route without one.
+
 ## Known limitations and next steps
 
 - **Truck-specific routing.** Mapbox `driving` ignores height, weight and hazmat restrictions and truck speeds. A truck routing provider (e.g. HERE or TomTom truck profiles) would fix both routes and ETAs.
-- **Mapbox often returns only 2 routes** for long trips. The response then includes a `notice`. Waypoint-based alternatives could guarantee three.
 - **Open-Meteo free-tier limits** count every location in a batch as a call (600/min). Caching keeps normal use well within that, and when the limit is hit the API fails fast with a clear message. Production should use a commercial key.
 - **POI search.** Mapbox Geocoding v6 finds addresses and places but not businesses or landmarks. The Search Box API would add POIs.
 - **Redis across instances.** Point every app instance at the same managed Redis (e.g. ElastiCache) so the weather cache and throttle counters are shared.
-- **Deployment:** frontend on **Vercel**; backend on **AWS EC2** with Docker Compose: Caddy (automatic HTTPS) → gunicorn/Django (`DJANGO_DEBUG=False`) → Redis. Step-by-step guide in [DEPLOY.md](DEPLOY.md).

@@ -1,4 +1,4 @@
-# Deploying SafeHaul
+# Deploying SafeTruckRouting
 
 - **Backend:** one AWS EC2 server running Docker Compose: **Caddy** (HTTPS, automatic Let's Encrypt certificate) → **Django + gunicorn** → **Redis**.
 - **Frontend:** **Vercel**, calling the backend over HTTPS.

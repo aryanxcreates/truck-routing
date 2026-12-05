@@ -4,12 +4,12 @@ import { useMap } from 'react-map-gl/mapbox'
 import { AppShell } from '@/components/layout/AppShell'
 import { TripMap } from '@/components/map/TripMap'
 import { WeatherHeatmap } from '@/components/map/WeatherHeatmap'
-import { RecommendationBanner } from '@/components/routes/RecommendationBanner'
 import { RouteList } from '@/components/routes/RouteList'
 import { TripForm } from '@/components/trip-form/TripForm'
 import { useHeatmap } from '@/hooks/useHeatmap'
+import { useRecentTrips } from '@/hooks/useRecentTrips'
 import { useTripPlan } from '@/hooks/useTripPlan'
-import { FIT_DURATION_MS, FIT_PADDING, MAP_ID, routeBounds } from '@/lib/map'
+import { FIT_DURATION_MS, fitPadding, MAP_ID, routeBounds } from '@/lib/map'
 import type { PlannedRoute, TripPlanRequest } from '@/types/api'
 
 const NO_ROUTES: PlannedRoute[] = []
@@ -21,16 +21,20 @@ export default function App() {
   const heatmap = useHeatmap(tripPlan.variables, plan)
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null)
   const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null)
+  const [formCollapsed, setFormCollapsed] = useState(false)
+  const recentTrips = useRecentTrips()
   const { [MAP_ID]: map } = useMap()
 
   function fitTo(target: PlannedRoute[]) {
     const bounds = routeBounds(target)
-    if (bounds) map?.fitBounds(bounds, { padding: FIT_PADDING, duration: FIT_DURATION_MS })
+    if (bounds) map?.fitBounds(bounds, { padding: fitPadding(), duration: FIT_DURATION_MS })
   }
 
   async function planTrip(request: TripPlanRequest) {
     const result = await tripPlan.mutateAsync(request)
+    recentTrips.add(request)
     setSelectedRouteId(result.routes[0]?.id ?? null)
+    setFormCollapsed(true)
     fitTo(result.routes)
   }
 
@@ -44,10 +48,18 @@ export default function App() {
     <AppShell
       sidebar={
         <>
-          <TripForm onSubmit={planTrip} />
-          {plan && <RecommendationBanner plan={plan} />}
+          <TripForm
+            onSubmit={planTrip}
+            collapsed={formCollapsed}
+            onExpand={() => {
+              setFormCollapsed(false)
+            }}
+            recentTrips={recentTrips.trips}
+            onRemoveRecentTrip={recentTrips.remove}
+            onClearRecentTrips={recentTrips.clear}
+          />
           <RouteList
-            routes={plan?.routes}
+            plan={plan}
             isLoading={tripPlan.isPending}
             selectedRouteId={selectedRouteId}
             onSelectRoute={selectRoute}
@@ -62,6 +74,7 @@ export default function App() {
           hoveredRouteId={hoveredRouteId}
           onSelectRoute={selectRoute}
           onHoverRoute={setHoveredRouteId}
+          isLoading={tripPlan.isPending}
         >
           {plan && (
             <WeatherHeatmap

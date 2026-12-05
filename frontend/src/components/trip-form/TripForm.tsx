@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowUpDown, Loader2, Route } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, Loader2, Pencil, Route } from 'lucide-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/components/trip-form/schema'
 import { DepartureTimePicker } from '@/components/trip-form/DepartureTimePicker'
 import { PlaceAutocomplete } from '@/components/trip-form/PlaceAutocomplete'
+import { RecentTrips } from '@/components/trip-form/RecentTrips'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -30,12 +31,20 @@ import {
   HEAVY_LOAD_LB,
   VERY_HEAVY_LOAD_LB,
 } from '@/lib/constants'
-import { formatNumber } from '@/lib/format'
+import { formatFullDate, formatNumber, formatTime, shortPlace } from '@/lib/format'
+import type { RecentTrip } from '@/lib/recentTrips'
 import type { TripPlanRequest } from '@/types/api'
 
 interface TripFormProps {
   /** Resolves when the plan arrives; rejects with an ApiError on failure. */
   onSubmit: (request: TripPlanRequest) => Promise<unknown>
+  /** Show a one-line trip summary instead of the fields (after a plan arrives). */
+  collapsed: boolean
+  onExpand: () => void
+  /** Past trips from this browser, newest first. */
+  recentTrips: RecentTrip[]
+  onRemoveRecentTrip: (trip: RecentTrip) => void
+  onClearRecentTrips: () => void
 }
 
 function loadHint(load: number): string {
@@ -48,7 +57,14 @@ function loadHint(load: number): string {
   return `Loads over ${formatNumber(HEAVY_LOAD_LB)} lb and ${formatNumber(VERY_HEAVY_LOAD_LB)} lb face stricter wind limits.`
 }
 
-export function TripForm({ onSubmit }: TripFormProps) {
+export function TripForm({
+  onSubmit,
+  collapsed,
+  onExpand,
+  recentTrips,
+  onRemoveRecentTrip,
+  onClearRecentTrips,
+}: TripFormProps) {
   const form = useForm<TripFormInput, unknown, TripFormValues>({
     resolver: zodResolver(tripFormSchema),
     mode: 'onChange',
@@ -70,6 +86,15 @@ export function TripForm({ onSubmit }: TripFormProps) {
     setValue('destination', origin, options)
   }
 
+  /** Refill everything except the departure, which is usually in the past by now. */
+  function fillFromRecent(trip: RecentTrip) {
+    const options = { shouldValidate: true, shouldDirty: true }
+    setValue('origin', trip.origin, options)
+    setValue('destination', trip.destination, options)
+    setValue('loadWeightLb', trip.loadWeightLb, options)
+    setValue('checkpointIntervalMiles', trip.checkpointIntervalMiles, options)
+  }
+
   async function submit(values: TripFormValues) {
     try {
       await onSubmit(toPlanRequest(values))
@@ -82,6 +107,35 @@ export function TripForm({ onSubmit }: TripFormProps) {
     }
   }
 
+  // The form stays mounted while collapsed, so editing restores every value.
+  if (collapsed) {
+    const { origin, destination, departure, loadWeightLb, checkpointIntervalMiles } = getValues()
+    return (
+      <Card size="sm">
+        <CardContent className="flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <p className="flex items-center gap-1.5 truncate font-semibold">
+              {origin && shortPlace(origin.label)}
+              <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              {destination && shortPlace(destination.label)}
+            </p>
+            {/* Each fact stays on one line; the list wraps between facts, never inside one. */}
+            <p className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground *:whitespace-nowrap">
+              <span>
+                {formatFullDate(departure)}, {formatTime(departure)}
+              </span>
+              <span>· {formatNumber(loadWeightLb)} lb</span>
+              <span>· every {checkpointIntervalMiles} mi</span>
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={onExpand}>
+            <Pencil aria-hidden /> Edit trip
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -89,7 +143,7 @@ export function TripForm({ onSubmit }: TripFormProps) {
           <Route className="size-4 text-primary" aria-hidden /> Plan a trip
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
         <form onSubmit={(event) => void handleSubmit(submit)(event)} noValidate>
           <FieldGroup className="gap-5">
             <div className="relative flex flex-col gap-3">
@@ -236,6 +290,12 @@ export function TripForm({ onSubmit }: TripFormProps) {
             </Button>
           </FieldGroup>
         </form>
+        <RecentTrips
+          trips={recentTrips}
+          onSelect={fillFromRecent}
+          onRemove={onRemoveRecentTrip}
+          onClear={onClearRecentTrips}
+        />
       </CardContent>
     </Card>
   )

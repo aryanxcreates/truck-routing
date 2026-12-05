@@ -15,7 +15,7 @@ export function AppShell({ sidebar, map }: AppShellProps) {
           <Truck className="size-4.5" aria-hidden />
         </span>
         <div className="leading-tight">
-          <h1 className="text-sm font-semibold">SafeHaul</h1>
+          <h1 className="text-sm font-semibold">SafeTruckRouting</h1>
           <p className="text-xs text-muted-foreground">Weather-aware truck routing</p>
         </div>
       </header>

@@ -24,10 +24,19 @@ export function formatDayTime(iso: string | Date): string {
   return format(iso, 'EEE h:mm a')
 }
 
+export function formatTime(date: Date): string {
+  return format(date, 'h:mm a')
+}
+
 export function formatFullDate(date: Date): string {
   return format(date, 'EEE, MMM d')
 }
 
 export function formatValue(value: number | null, unit: string, digits: number): string {
   return value === null ? '—' : `${value.toFixed(digits)} ${unit}`
+}
+
+/** "Dallas, Texas, United States" → "Dallas". */
+export function shortPlace(label: string): string {
+  return label.split(',')[0] ?? label
 }
