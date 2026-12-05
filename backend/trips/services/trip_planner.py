@@ -21,6 +21,8 @@ from trips.services.risk import assess_risk
 from trips.services.routing import fetch_routes
 from trips.services.weather import GridCell, WeatherSeries, conditions_at, fetch_weather, grid_cell
 
+ROAD_NUMBER = re.compile(r"\b(I|US) (\d+)")  # Mapbox writes "I 80"; drivers read "I-80"
+
 
 @dataclass(frozen=True, slots=True)
 class TripRequest:
@@ -113,9 +115,6 @@ def _assess(
         weather=conditions,
         risk=None if conditions is None else assess_risk(conditions, load_lb),
     )
-
-
-ROAD_NUMBER = re.compile(r"\b(I|US) (\d+)")  # Mapbox writes "I 80"; drivers read "I-80"
 
 
 def _route_name(route_id: str, route: Route) -> str:
