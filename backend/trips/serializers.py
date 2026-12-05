@@ -8,17 +8,25 @@ from rest_framework import serializers
 
 from trips.constants import (
     CHECKPOINT_INTERVALS_MILES,
+    COORDINATE_DECIMALS,
+    HEATMAP_POINT_DECIMALS,
+    HOURS_DECIMALS,
     MAX_DEPARTURE_AHEAD_DAYS,
     MAX_DEPARTURE_PAST_MINUTES,
     MAX_HEATMAP_ROUTE_POINTS,
     MAX_HEATMAP_ROUTES,
     MAX_LOAD_LB,
     MAX_PLACE_QUERY_LENGTH,
+    MILE_DECIMALS,
     MIN_LOAD_LB,
     MIN_PLACE_QUERY_LENGTH,
+    PRECIP_DECIMALS,
     SAME_PLACE_DECIMALS,
+    SEGMENT_MILE_DECIMALS,
+    WIND_DECIMALS,
 )
 from trips.domain import AssessedCheckpoint, Place
+from trips.services.heatmap import Heatmap
 from trips.services.trip_planner import TripRequest
 
 # --- Fields --------------------------------------------------------------------------
@@ -133,17 +141,17 @@ def _same_place(first: dict[str, Any], second: dict[str, Any]) -> bool:
 
 class CheckpointSerializer(serializers.Serializer):
     index = serializers.IntegerField(source="checkpoint.index")
-    lat = RoundedFloatField(5, source="checkpoint.lat")
-    lon = RoundedFloatField(5, source="checkpoint.lon")
-    mile_marker = RoundedFloatField(1, source="checkpoint.mile_marker")
-    segment_miles = RoundedFloatField(2, source="checkpoint.segment_miles")
+    lat = RoundedFloatField(COORDINATE_DECIMALS, source="checkpoint.lat")
+    lon = RoundedFloatField(COORDINATE_DECIMALS, source="checkpoint.lon")
+    mile_marker = RoundedFloatField(MILE_DECIMALS, source="checkpoint.mile_marker")
+    segment_miles = RoundedFloatField(SEGMENT_MILE_DECIMALS, source="checkpoint.segment_miles")
     eta = serializers.DateTimeField(source="checkpoint.eta")
     forecast_available = serializers.BooleanField()
     # Weather and risk are None when the ETA is outside the forecast window.
-    wind_mph = RoundedFloatField(1, source="weather.wind_mph", allow_null=True)
-    gust_mph = RoundedFloatField(1, source="weather.gust_mph", allow_null=True)
-    rain_in_hr = RoundedFloatField(2, source="weather.rain_in_hr", allow_null=True)
-    snow_in_hr = RoundedFloatField(2, source="weather.snow_in_hr", allow_null=True)
+    wind_mph = RoundedFloatField(WIND_DECIMALS, source="weather.wind_mph", allow_null=True)
+    gust_mph = RoundedFloatField(WIND_DECIMALS, source="weather.gust_mph", allow_null=True)
+    rain_in_hr = RoundedFloatField(PRECIP_DECIMALS, source="weather.rain_in_hr", allow_null=True)
+    snow_in_hr = RoundedFloatField(PRECIP_DECIMALS, source="weather.snow_in_hr", allow_null=True)
     risk_level = serializers.CharField(source="risk.level.key", allow_null=True)
     risk_value = serializers.IntegerField(source="risk.level", allow_null=True)
     reasons = serializers.SerializerMethodField()
@@ -153,8 +161,8 @@ class CheckpointSerializer(serializers.Serializer):
 
 
 class RouteMetricsSerializer(serializers.Serializer):
-    distance_miles = RoundedFloatField(1)
-    duration_hours = RoundedFloatField(2)
+    distance_miles = RoundedFloatField(MILE_DECIMALS)
+    duration_hours = RoundedFloatField(HOURS_DECIMALS)
     arrival_time = serializers.DateTimeField()
     miles_by_level = serializers.DictField(child=serializers.FloatField())
     average_risk = serializers.FloatField(allow_null=True)
@@ -177,3 +185,20 @@ class TripPlanSerializer(serializers.Serializer):
     all_routes_unsafe = serializers.BooleanField()
     notice = serializers.CharField(allow_null=True)
     warnings = serializers.ListField(child=serializers.CharField())
+
+
+class HeatmapSerializer(serializers.Serializer):
+    """Compact parallel arrays; one row per point, one column per hour."""
+
+    times = serializers.ListField(child=serializers.DateTimeField())
+    points = serializers.SerializerMethodField()
+    wind = serializers.ListField(child=serializers.ListField(allow_null=True))
+    rain = serializers.ListField(child=serializers.ListField(allow_null=True))
+    snow = serializers.ListField(child=serializers.ListField(allow_null=True))
+    risk = serializers.ListField(child=serializers.ListField(allow_null=True))
+
+    def get_points(self, obj: Heatmap) -> list[list[float]]:
+        return [
+            [round(lat, HEATMAP_POINT_DECIMALS), round(lon, HEATMAP_POINT_DECIMALS)]
+            for lat, lon in obj.points
+        ]

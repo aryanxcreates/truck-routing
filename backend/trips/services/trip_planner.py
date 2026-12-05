@@ -8,8 +8,8 @@ from typing import Any
 
 from trips.constants import (
     ALL_ROUTES_UNSAFE_WARNING,
+    COORDINATE_DECIMALS,
     EXPECTED_ROUTE_COUNT,
-    ROUTE_COORDINATE_PRECISION,
     ROUTE_SIMPLIFY_TOLERANCE_DEG,
     UNKNOWN_RISK_KEY,
 )
@@ -129,7 +129,7 @@ def _geometry(route: Route) -> dict[str, Any]:
     return {
         "type": "LineString",
         "coordinates": [
-            [round(lon, ROUTE_COORDINATE_PRECISION), round(lat, ROUTE_COORDINATE_PRECISION)]
+            [round(lon, COORDINATE_DECIMALS), round(lat, COORDINATE_DECIMALS)]
             for lon, lat in simplified
         ],
     }

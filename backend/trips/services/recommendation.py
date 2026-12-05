@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 from trips.constants import (
     AVERAGE_RISK_PRECISION,
-    MILES_PRECISION,
+    MILE_DECIMALS,
     SECONDS_PER_HOUR,
     UNKNOWN_RISK_KEY,
 )
@@ -50,10 +50,10 @@ def compute_route_metrics(
     known_levels = [assessed.risk.level for assessed in checkpoints if assessed.risk is not None]
     max_risk = max(known_levels, default=None)
     return RouteMetrics(
-        distance_miles=round(distance_miles, MILES_PRECISION),
+        distance_miles=round(distance_miles, MILE_DECIMALS),
         duration_hours=duration_seconds / SECONDS_PER_HOUR,
         arrival_time=departure + timedelta(seconds=duration_seconds),
-        miles_by_level={key: round(value, MILES_PRECISION) for key, value in miles.items()},
+        miles_by_level={key: round(value, MILE_DECIMALS) for key, value in miles.items()},
         average_risk=(
             round(weighted_risk / known_miles, AVERAGE_RISK_PRECISION) if known_miles > 0 else None
         ),

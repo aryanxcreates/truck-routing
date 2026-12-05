@@ -50,11 +50,18 @@ LOAD_RULES: Final = (
     LoadRule(min_wind_mph=35.0, max_wind_mph=45.0, load_over_lb=40_000, level=RiskLevel.SEVERE),
 )
 
+# --- Response rounding (decimals) ------------------------------------------------
+COORDINATE_DECIMALS: Final = 5  # ~1 m
+MILE_DECIMALS: Final = 1  # also the ranking tolerance: ties within 0.1 mi are equal
+SEGMENT_MILE_DECIMALS: Final = 2
+HOURS_DECIMALS: Final = 2
+WIND_DECIMALS: Final = 1
+PRECIP_DECIMALS: Final = 2
+
 # --- Checkpoints ---------------------------------------------------------------
 MARKER_EPSILON_MILES: Final = 1e-6  # avoids a zero-length final segment from float noise
 
 # --- Route metrics & recommendation -------------------------------------------
-MILES_PRECISION: Final = 1  # decimals; ties within 0.1 mi are treated as equal
 AVERAGE_RISK_PRECISION: Final = 2
 UNKNOWN_RISK_KEY: Final = "unknown"
 ALL_ROUTES_UNSAFE_WARNING: Final = (
@@ -84,7 +91,6 @@ MAPBOX_DIRECTIONS_URL: Final = "https://api.mapbox.com/directions/v5/mapbox/driv
 MAPBOX_GEOCODING_URL: Final = "https://api.mapbox.com/search/geocode/v6/forward"
 GEOCODING_COUNTRY: Final = "us"
 GEOCODING_LIMIT: Final = 5
-ROUTE_COORDINATE_PRECISION: Final = 5  # decimals in returned geometry (~1 m)
 ROUTE_SIMPLIFY_TOLERANCE_DEG: Final = 0.0002  # ~20 m; shrinks payloads, keeps road shape
 
 OPEN_METEO_URL: Final = "https://api.open-meteo.com/v1/forecast"
@@ -109,5 +115,4 @@ HEATMAP_MAX_GRID_POINTS: Final = 300
 HEATMAP_CORRIDOR_MILES: Final = 25.0
 HEATMAP_ROUTE_SAMPLE_MILES: Final = 5.0
 HEATMAP_GRID_GROWTH: Final = 1.05  # spacing multiplier while searching for a grid under the cap
-HEATMAP_WIND_DECIMALS: Final = 1
-HEATMAP_PRECIP_DECIMALS: Final = 2
+HEATMAP_POINT_DECIMALS: Final = 4

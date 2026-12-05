@@ -1,4 +1,3 @@
-import json
 import re
 from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
@@ -15,7 +14,7 @@ from trips.constants import (
     METERS_PER_MILE,
     OPEN_METEO_URL,
 )
-from trips.tests.payloads import mapbox_directions, mapbox_route, open_meteo_location
+from trips.tests.payloads import mapbox_directions, mapbox_route, open_meteo_callback
 
 DIRECTIONS_PATTERN = re.compile(re.escape(MAPBOX_DIRECTIONS_URL) + r"/.*")
 
@@ -52,18 +51,9 @@ def straight_route(miles, hours, summary):
     )
 
 
-def mock_weather(wind=10.0, rain=0.0, snow=0.0, status=200):
-    """Answer every Open-Meteo call with one location per requested latitude."""
+def mock_weather(status=200, **conditions):
     start = int(timezone.now().replace(minute=0, second=0, microsecond=0).timestamp()) - 3600
-
-    def callback(request):
-        if status != 200:
-            return status, {}, "{}"
-        count = len(parse_qs(urlparse(request.url).query)["latitude"][0].split(","))
-        location = open_meteo_location(wind=wind, rain=rain, snow=snow, start=start)
-        body = location if count == 1 else [location] * count
-        return 200, {}, json.dumps(body)
-
+    callback = open_meteo_callback(status=status, start=start, **conditions)
     responses.add_callback(responses.GET, OPEN_METEO_URL, callback=callback)
 
 
@@ -229,3 +219,38 @@ class TestTripPlan:
         response = client.post("/api/trips/plan/", plan_body(), format="json")
         assert response.status_code == 502
         assert "Open-Meteo" in response.json()["detail"]
+
+
+class TestHeatmap:
+    def body(self, **overrides):
+        return {
+            "departure_time": departure(),
+            "load_weight_lb": 35_000,
+            "routes": [[[-87.63, 41.88], [-87.35, 41.6]]],
+        } | overrides
+
+    @responses.activate
+    def test_returns_compact_parallel_arrays(self, client):
+        mock_weather(wind=47, rain=0.123)
+        response = client.post("/api/trips/heatmap/", self.body(), format="json")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["times"]) == 49
+        point_count = len(data["points"])
+        assert point_count > 0
+        for metric in ("wind", "rain", "snow", "risk"):
+            assert len(data[metric]) == point_count
+            assert all(len(row) == 49 for row in data[metric])
+        assert data["wind"][0][0] == 47
+        assert data["rain"][0][0] == 0.12
+        assert data["risk"][0][0] == 4  # 47 mph with a 35,000 lb load → No Travel
+
+    @pytest.mark.parametrize(
+        "routes",
+        [[], [[[-87.63, 41.88]]], [[[-87.63, 95], [-87.35, 41.6]]], [[["a", 1], [2, 3]]]],
+    )
+    def test_invalid_routes(self, client, routes):
+        response = client.post("/api/trips/heatmap/", self.body(routes=routes), format="json")
+        assert response.status_code == 400
+        assert list(response.json()) == ["routes"]

@@ -9,12 +9,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView, exception_handler
 
 from trips.serializers import (
+    HeatmapRequestSerializer,
+    HeatmapSerializer,
     PlaceQuerySerializer,
     PlaceSerializer,
     TripPlanRequestSerializer,
     TripPlanSerializer,
 )
 from trips.services.geocoding import search_places
+from trips.services.heatmap import build_heatmap
 from trips.services.http import ExternalServiceError
 from trips.services.routing import NoRouteError
 from trips.services.trip_planner import plan_trip
@@ -59,3 +62,12 @@ class TripPlanView(APIView):
         trip.is_valid(raise_exception=True)
         plan = plan_trip(trip.to_trip_request())
         return Response(TripPlanSerializer(plan).data)
+
+
+class HeatmapView(APIView):
+    def post(self, request: Request) -> Response:
+        params = HeatmapRequestSerializer(data=request.data)
+        params.is_valid(raise_exception=True)
+        data = params.validated_data
+        heatmap = build_heatmap(data["routes"], data["departure_time"], data["load_weight_lb"])
+        return Response(HeatmapSerializer(heatmap).data)

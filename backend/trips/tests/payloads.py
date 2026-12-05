@@ -1,6 +1,8 @@
 """Builders for fake Mapbox and Open-Meteo responses."""
 
+import json
 from datetime import UTC, datetime
+from urllib.parse import parse_qs, urlparse
 
 FORECAST_START = int(datetime(2026, 12, 6, 0, 0, tzinfo=UTC).timestamp())
 FORECAST_HOURS = 240
@@ -32,6 +34,26 @@ def open_meteo_location(
             "snowfall": [snow] * hours,
         },
     }
+
+
+def requested_latitudes(url):
+    return parse_qs(urlparse(url).query)["latitude"][0].split(",")
+
+
+def open_meteo_callback(status=200, **location_kwargs):
+    """A ``responses`` callback answering with one location per requested latitude.
+
+    Batches are fetched in parallel, so replies must depend on the request, not call order.
+    """
+
+    def callback(request):
+        if status != 200:
+            return status, {}, "{}"
+        count = len(requested_latitudes(request.url))
+        location = open_meteo_location(**location_kwargs)
+        return 200, {}, json.dumps(location if count == 1 else [location] * count)
+
+    return callback
 
 
 def mapbox_route(coordinates, segment_meters, segment_seconds, summary="I-80, I-76"):

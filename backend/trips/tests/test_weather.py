@@ -1,5 +1,4 @@
 from datetime import UTC, datetime, timedelta
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 import responses
@@ -14,7 +13,12 @@ from trips.services.weather import (
     grid_cell,
     parse_location,
 )
-from trips.tests.payloads import FORECAST_START, open_meteo_location
+from trips.tests.payloads import (
+    FORECAST_START,
+    open_meteo_callback,
+    open_meteo_location,
+    requested_latitudes,
+)
 
 START = datetime.fromtimestamp(FORECAST_START, tz=UTC)
 
@@ -27,10 +31,6 @@ def series(hours=3):
         rain_in_hr=(0.0,) * hours,
         snow_in_hr=(0.0,) * hours,
     )
-
-
-def requested_latitudes(call):
-    return parse_qs(urlparse(call.request.url).query)["latitude"][0].split(",")
 
 
 class TestConditionsAt:
@@ -109,7 +109,7 @@ class TestFetchWeather:
         result = fetch_weather([(41.881, -87.629), (41.879, -87.631)])
         assert list(result) == [(41.9, -87.6)]
         assert len(responses.calls) == 1
-        assert requested_latitudes(responses.calls[0]) == ["41.9"]
+        assert requested_latitudes(responses.calls[0].request.url) == ["41.9"]
 
     @responses.activate
     def test_second_call_is_served_from_cache(self):
@@ -127,18 +127,20 @@ class TestFetchWeather:
         responses.get(OPEN_METEO_URL, json=open_meteo_location(wind=40))
         result = fetch_weather([(41.9, -87.6), (39.7, -105.0)])
         assert len(responses.calls) == 1
-        assert requested_latitudes(responses.calls[0]) == ["39.7"]
+        assert requested_latitudes(responses.calls[0].request.url) == ["39.7"]
         assert result[cached_cell] == series()
         assert result[(39.7, -105.0)].wind_mph[0] == 40
 
     @responses.activate
     def test_misses_are_fetched_in_batches_of_fifty(self):
         points = [(30 + i / 10, -100.0) for i in range(60)]
-        responses.get(OPEN_METEO_URL, json=[open_meteo_location()] * 50)
-        responses.get(OPEN_METEO_URL, json=[open_meteo_location()] * 10)
+        responses.add_callback(responses.GET, OPEN_METEO_URL, callback=open_meteo_callback())
         result = fetch_weather(points)
         assert len(result) == 60
-        assert sorted(len(requested_latitudes(call)) for call in responses.calls) == [10, 50]
+        assert sorted(len(requested_latitudes(call.request.url)) for call in responses.calls) == [
+            10,
+            50,
+        ]
 
     @responses.activate
     def test_upstream_failure_raises_external_service_error(self):
