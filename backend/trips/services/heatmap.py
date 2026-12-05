@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from trips.constants import (
     HEATMAP_CORRIDOR_MILES,
     HEATMAP_GRID_GROWTH,
+    HEATMAP_GRID_SHRINK,
     HEATMAP_HOURS,
     HEATMAP_MAX_GRID_POINTS,
     HEATMAP_ROUTE_SAMPLE_MILES,
@@ -80,49 +81,67 @@ def forecast_hours(departure: datetime) -> list[datetime]:
 
 
 def corridor_grid(samples: Sequence[LatLon]) -> list[LatLon]:
-    """Evenly spaced points (in miles) over the buffered bounding box, kept near a route.
+    """Evenly spaced points (in miles) along the route corridor, at most the grid budget.
 
-    Spacing grows until the full box holds at most ``HEATMAP_MAX_GRID_POINTS``, which bounds
-    the number of weather lookups however long the trip is.
+    The first spacing fits the whole buffered bounding box in ``HEATMAP_MAX_GRID_POINTS``.
+    It is then tightened while the points near the routes still fit, so a long trip spends
+    its budget along the road instead of on the empty corners of its bounding box.
     """
     if not samples:
         return []
-    corridor = HEATMAP_CORRIDOR_MILES
     lats = [lat for lat, _ in samples]
     lons = [lon for _, lon in samples]
     miles_per_degree_lon = MILES_PER_DEGREE_LAT * math.cos(
         math.radians((min(lats) + max(lats)) / 2)
     )
-    south = min(lats) - corridor / MILES_PER_DEGREE_LAT
-    north = max(lats) + corridor / MILES_PER_DEGREE_LAT
-    west = min(lons) - corridor / miles_per_degree_lon
-    east = max(lons) + corridor / miles_per_degree_lon
+    buffer = HEATMAP_CORRIDOR_MILES
+    origin = (
+        min(lats) - buffer / MILES_PER_DEGREE_LAT,
+        min(lons) - buffer / miles_per_degree_lon,
+    )
+    height = (max(lats) - min(lats)) * MILES_PER_DEGREE_LAT + 2 * buffer
+    width = (max(lons) - min(lons)) * miles_per_degree_lon + 2 * buffer
 
-    height = (north - south) * MILES_PER_DEGREE_LAT
-    width = (east - west) * miles_per_degree_lon
     spacing = math.sqrt(height * width / HEATMAP_MAX_GRID_POINTS)
-    while _grid_size(height, spacing) * _grid_size(width, spacing) > HEATMAP_MAX_GRID_POINTS:
+    points = _points_near_route(samples, origin, spacing, miles_per_degree_lon)
+    while len(points) > HEATMAP_MAX_GRID_POINTS:
         spacing *= HEATMAP_GRID_GROWTH
+        points = _points_near_route(samples, origin, spacing, miles_per_degree_lon)
+    while True:
+        tighter = spacing * HEATMAP_GRID_SHRINK
+        candidate = _points_near_route(samples, origin, tighter, miles_per_degree_lon)
+        if len(candidate) > HEATMAP_MAX_GRID_POINTS:
+            return points
+        spacing, points = tighter, candidate
 
+
+def _points_near_route(
+    samples: Sequence[LatLon],
+    origin: LatLon,
+    spacing: float,
+    miles_per_degree_lon: float,
+) -> list[LatLon]:
+    """Grid points within reach of any route sample.
+
+    The reach is at least half a cell diagonal, so every stretch of road has a grid point
+    nearby and the heatmap shows no gaps. Only cells around each sample are checked, which
+    keeps this linear in the number of samples.
+    """
+    radius = max(HEATMAP_CORRIDOR_MILES, spacing / math.sqrt(2))
+    reach = math.ceil(radius / spacing)
     lat_step = spacing / MILES_PER_DEGREE_LAT
     lon_step = spacing / miles_per_degree_lon
-    grid = [
-        (south + row * lat_step, west + col * lon_step)
-        for row in range(_grid_size(height, spacing))
-        for col in range(_grid_size(width, spacing))
-    ]
-    return [point for point in grid if _near_any(point, samples, corridor)]
+    south, west = origin
 
-
-def _grid_size(extent_miles: float, spacing_miles: float) -> int:
-    return int(extent_miles // spacing_miles) + 1
-
-
-def _near_any(point: LatLon, samples: Sequence[LatLon], radius_miles: float) -> bool:
-    lat, lon = point
-    max_lat_delta = radius_miles / MILES_PER_DEGREE_LAT
-    return any(
-        abs(lat - sample_lat) <= max_lat_delta
-        and haversine_miles(lat, lon, sample_lat, sample_lon) <= radius_miles
-        for sample_lat, sample_lon in samples
-    )
+    cells: set[tuple[int, int]] = set()
+    for lat, lon in samples:
+        row0 = round((lat - south) / lat_step)
+        col0 = round((lon - west) / lon_step)
+        for row in range(row0 - reach, row0 + reach + 1):
+            for col in range(col0 - reach, col0 + reach + 1):
+                if (row, col) in cells:
+                    continue
+                cell_lat, cell_lon = south + row * lat_step, west + col * lon_step
+                if haversine_miles(lat, lon, cell_lat, cell_lon) <= radius:
+                    cells.add((row, col))
+    return [(south + row * lat_step, west + col * lon_step) for row, col in sorted(cells)]

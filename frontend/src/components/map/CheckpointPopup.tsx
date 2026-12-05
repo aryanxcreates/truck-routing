@@ -2,6 +2,7 @@ import { CloudRain, Snowflake, Wind } from 'lucide-react'
 
 import { RiskBadge } from '@/components/routes/RiskBadge'
 import { formatDayTime, formatValue } from '@/lib/format'
+import { riskBadgeLabel } from '@/lib/risk'
 import type { Checkpoint } from '@/types/api'
 
 interface CheckpointPopupProps {
@@ -16,11 +17,15 @@ export function CheckpointPopup({ routeName, checkpoint }: CheckpointPopupProps)
     <div className="w-64 space-y-3 p-3 text-sm">
       <div className="pr-6">
         <p className="font-semibold">Mile {checkpoint.mile_marker.toFixed(1)}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {routeName} · ETA {formatDayTime(checkpoint.eta)}
+        <p className="truncate text-xs text-muted-foreground" title={routeName}>
+          {routeName}
         </p>
+        <p className="text-xs text-muted-foreground">Arrives {formatDayTime(checkpoint.eta)}</p>
       </div>
-      <RiskBadge level={checkpoint.risk_level} />
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-muted-foreground">Risk on arrival</span>
+        <RiskBadge level={checkpoint.risk_level}>{riskBadgeLabel(checkpoint.risk_level)}</RiskBadge>
+      </div>
       {checkpoint.forecast_available ? (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">

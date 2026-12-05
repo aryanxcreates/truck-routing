@@ -114,5 +114,6 @@ HEATMAP_HOURS: Final = 48  # inclusive: hours 0..48 => 49 steps
 HEATMAP_MAX_GRID_POINTS: Final = 300
 HEATMAP_CORRIDOR_MILES: Final = 25.0
 HEATMAP_ROUTE_SAMPLE_MILES: Final = 5.0
-HEATMAP_GRID_GROWTH: Final = 1.05  # spacing multiplier while searching for a grid under the cap
+HEATMAP_GRID_GROWTH: Final = 1.05  # loosen spacing if even the first grid is over the cap
+HEATMAP_GRID_SHRINK: Final = 0.9  # tighten spacing while the corridor still fits the cap
 HEATMAP_POINT_DECIMALS: Final = 4

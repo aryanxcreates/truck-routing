@@ -32,6 +32,12 @@ export function riskLabel(level: RiskLevel | null): string {
   return level ? RISK_LABELS[level] : UNKNOWN_RISK_LABEL
 }
 
+/** Badge text for an overall rating: "High risk", but "No Travel" and "No forecast" as-is. */
+export function riskBadgeLabel(level: RiskLevel | null): string {
+  if (level === null || level === 'no_travel') return riskLabel(level)
+  return `${RISK_LABELS[level]} risk`
+}
+
 /** Level for a distance-weighted average risk value (0–4), rounded to the nearest level. */
 export function levelForValue(value: number): RiskLevel {
   const index = Math.min(Math.round(value), RISK_LEVELS.length - 1)

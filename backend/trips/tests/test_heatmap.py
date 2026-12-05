@@ -42,9 +42,19 @@ def test_resample_leaves_no_long_gaps():
 def test_corridor_grid_is_capped_and_hugs_the_route():
     samples = as_lat_lon(resample_polyline(CHICAGO_TO_DENVER, 5))
     grid = corridor_grid(samples)
-    assert 0 < len(grid) <= HEATMAP_MAX_GRID_POINTS
+    assert HEATMAP_MAX_GRID_POINTS / 2 < len(grid) <= HEATMAP_MAX_GRID_POINTS
     for lat, lon in grid:
         nearest = min(haversine_miles(lat, lon, s_lat, s_lon) for s_lat, s_lon in samples)
+        assert nearest <= HEATMAP_CORRIDOR_MILES
+
+
+def test_every_stretch_of_road_has_a_grid_point_nearby():
+    coast_to_coast = [(-122.42, 37.77), (-104.99, 39.74), (-87.63, 41.88), (-74.0, 40.71)]
+    samples = as_lat_lon(resample_polyline(coast_to_coast, 5))
+    grid = corridor_grid(samples)
+    assert len(grid) <= HEATMAP_MAX_GRID_POINTS
+    for s_lat, s_lon in samples:
+        nearest = min(haversine_miles(s_lat, s_lon, lat, lon) for lat, lon in grid)
         assert nearest <= HEATMAP_CORRIDOR_MILES
 
 
