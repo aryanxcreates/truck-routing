@@ -14,7 +14,7 @@ def straight_route(segment_miles, segment_seconds):
     for miles in segment_miles:
         coordinates.append((coordinates[-1][0] + miles, 40.0))
     return Route(
-        name="Test",
+        summary="Test",
         coordinates=tuple(coordinates),
         segment_miles=tuple(segment_miles),
         segment_seconds=tuple(segment_seconds),

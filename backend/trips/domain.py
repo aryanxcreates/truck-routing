@@ -52,7 +52,7 @@ class Place:
 class Route:
     """A driving route with per-segment distances/durations along its geometry."""
 
-    name: str
+    summary: str  # major roads, e.g. "I-80, I-76"; may be empty
     coordinates: tuple[tuple[float, float], ...]  # (lon, lat), GeoJSON order
     segment_miles: tuple[float, ...]  # len(coordinates) - 1
     segment_seconds: tuple[float, ...]  # len(coordinates) - 1
