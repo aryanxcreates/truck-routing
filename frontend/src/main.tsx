@@ -22,7 +22,7 @@ createRoot(root).render(
       <MapProvider>
         <TooltipProvider>
           <App />
-          <Toaster position="top-center" richColors closeButton />
+          <Toaster position="bottom-right" closeButton />
         </TooltipProvider>
       </MapProvider>
     </QueryClientProvider>
