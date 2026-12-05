@@ -12,7 +12,7 @@ def open_meteo_location(
     rain=0.0,
     snow=0.0,
     hours=FORECAST_HOURS,
-    units=("mph", "mph", "inch", "inch"),
+    units=("mp/h", "mp/h", "inch", "inch"),
     start=FORECAST_START,
 ):
     speed_unit, gust_unit, rain_unit, snow_unit = units

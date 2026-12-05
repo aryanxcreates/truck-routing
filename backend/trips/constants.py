@@ -11,7 +11,9 @@ SECONDS_PER_MINUTE: Final = 60
 EARTH_RADIUS_MILES: Final = 3958.8
 MILES_PER_DEGREE_LAT: Final = 69.0
 
+# Keys are Open-Meteo's ``hourly_units`` spellings (it reports mph as "mp/h").
 SPEED_TO_MPH: Final[dict[str, float]] = {
+    "mp/h": 1.0,
     "mph": 1.0,
     "km/h": 0.621371,
     "m/s": 2.236936,

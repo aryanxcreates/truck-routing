@@ -1,5 +1,6 @@
 """Orchestrates routing, checkpoints, weather, risk and ranking for one trip request."""
 
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from string import ascii_uppercase
@@ -114,8 +115,13 @@ def _assess(
     )
 
 
+ROAD_NUMBER = re.compile(r"\b(I|US) (\d+)")  # Mapbox writes "I 80"; drivers read "I-80"
+
+
 def _route_name(route_id: str, route: Route) -> str:
-    return f"via {route.summary}" if route.summary else f"Route {route_id}"
+    if not route.summary:
+        return f"Route {route_id}"
+    return f"via {ROAD_NUMBER.sub(r'\1-\2', route.summary)}"
 
 
 def _geometry(route: Route) -> dict[str, Any]:

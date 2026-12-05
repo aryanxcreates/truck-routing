@@ -160,7 +160,7 @@ class TestTripPlan:
     def test_happy_path_ranks_three_routes(self, client):
         mock_directions(
             straight_route(30, 1.0, "I-94"),
-            straight_route(28, 0.8, "I-90"),
+            straight_route(28, 0.8, "I 90, US 41 South"),
             straight_route(35, 1.2, "US-41"),
         )
         mock_weather(wind=10)
@@ -177,7 +177,7 @@ class TestTripPlan:
         assert data["warnings"] == []
 
         best = data["routes"][0]
-        assert best["name"] == "via I-90"
+        assert best["name"] == "via I-90, US-41 South"
         assert best["geometry"]["type"] == "LineString"
         assert best["metrics"]["distance_miles"] == 28
         assert best["metrics"]["miles_by_level"]["low"] == 28
