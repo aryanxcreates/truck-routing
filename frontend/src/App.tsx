@@ -1,3 +1,14 @@
+import { AppShell } from '@/components/layout/AppShell'
+import { TripForm } from '@/components/trip-form/TripForm'
+import { useTripPlan } from '@/hooks/useTripPlan'
+
 export default function App() {
-  return <main className="p-6 text-lg font-semibold">Weather-Aware Truck Routing</main>
+  const tripPlan = useTripPlan()
+
+  return (
+    <AppShell
+      sidebar={<TripForm onSubmit={tripPlan.mutateAsync} />}
+      map={<div className="h-full bg-muted" />}
+    />
+  )
 }
