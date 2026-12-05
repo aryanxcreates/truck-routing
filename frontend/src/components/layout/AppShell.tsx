@@ -28,7 +28,7 @@ export function AppShell({ sidebar, map }: AppShellProps) {
         </section>
         <aside
           aria-label="Trip planner"
-          className="flex flex-col gap-4 p-4 lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:bg-background"
+          className="flex flex-col gap-4 p-4 *:shrink-0 lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:bg-background"
         >
           {sidebar}
         </aside>

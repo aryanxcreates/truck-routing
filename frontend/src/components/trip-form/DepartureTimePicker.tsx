@@ -74,7 +74,7 @@ export function DepartureTimePicker({
         type="time"
         aria-label="Departure time"
         aria-invalid={invalid}
-        className="w-32"
+        className="w-36 shrink-0"
         value={format(value, 'HH:mm')}
         onChange={(event) => {
           changeTime(event.target.value)

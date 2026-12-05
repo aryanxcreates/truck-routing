@@ -113,14 +113,13 @@ export function TripForm({ onSubmit }: TripFormProps) {
               />
               <Button
                 type="button"
-                variant="outline"
-                size="icon-sm"
-                className="absolute top-0 right-0 rounded-full"
+                variant="ghost"
+                size="xs"
+                className="absolute -top-0.5 right-0 text-muted-foreground"
                 onClick={swapPlaces}
                 aria-label="Swap origin and destination"
-                title="Swap origin and destination"
               >
-                <ArrowUpDown aria-hidden />
+                <ArrowUpDown aria-hidden /> Swap
               </Button>
               <Controller
                 control={control}
