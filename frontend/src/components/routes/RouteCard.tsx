@@ -1,10 +1,8 @@
 import { Clock, Flag, MoveHorizontal, ShieldCheck } from 'lucide-react'
 
-import { RiskBadge } from '@/components/routes/RiskBadge'
-import { RiskStrip } from '@/components/routes/RiskStrip'
+import { RouteRiskSummary } from '@/components/routes/RouteRiskSummary'
 import { Badge } from '@/components/ui/badge'
 import { formatDayTime, formatDuration, formatMiles } from '@/lib/format'
-import { levelForValue } from '@/lib/risk'
 import { cn } from '@/lib/utils'
 import type { PlannedRoute } from '@/types/api'
 
@@ -17,8 +15,6 @@ interface RouteCardProps {
 
 export function RouteCard({ route, selected, onSelect, onHover }: RouteCardProps) {
   const { metrics } = route
-  const miles = metrics.miles_by_level
-  const average = metrics.average_risk
 
   return (
     <button
@@ -79,27 +75,7 @@ export function RouteCard({ route, selected, onSelect, onHover }: RouteCardProps
         </div>
       </dl>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <RiskBadge level={miles.severe > 0 ? 'severe' : 'low'}>
-          Severe {formatMiles(miles.severe)}
-        </RiskBadge>
-        <RiskBadge level={miles.high > 0 ? 'high' : 'low'}>
-          High {formatMiles(miles.high)}
-        </RiskBadge>
-        <RiskBadge level={average === null ? null : levelForValue(average)}>
-          Avg risk {average === null ? 'n/a' : average.toFixed(2)}
-        </RiskBadge>
-        {miles.no_travel > 0 && (
-          <RiskBadge level="no_travel">No Travel {formatMiles(miles.no_travel)}</RiskBadge>
-        )}
-      </div>
-
-      <RiskStrip checkpoints={route.checkpoints} totalMiles={metrics.distance_miles} />
-      {miles.unknown > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {formatMiles(miles.unknown)} beyond the forecast window (not scored)
-        </p>
-      )}
+      <RouteRiskSummary route={route} />
     </button>
   )
 }
