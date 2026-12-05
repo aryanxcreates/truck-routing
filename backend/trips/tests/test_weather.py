@@ -147,3 +147,9 @@ class TestFetchWeather:
         responses.get(OPEN_METEO_URL, status=503)
         with pytest.raises(ExternalServiceError, match="Open-Meteo"):
             fetch_weather([(41.9, -87.6)])
+
+    @responses.activate
+    def test_rate_limit_has_a_clear_message(self):
+        responses.get(OPEN_METEO_URL, status=429)
+        with pytest.raises(ExternalServiceError, match="rate limit reached"):
+            fetch_weather([(41.9, -87.6)])

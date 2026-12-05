@@ -1,6 +1,7 @@
 """One pooled HTTP session for all external APIs, with timeouts, retries and a single error type."""
 
 import logging
+from http import HTTPStatus
 from typing import Any
 
 import requests
@@ -28,6 +29,8 @@ def _build_session() -> requests.Session:
         status_forcelist=HTTP_RETRY_STATUSES,
         allowed_methods=frozenset({"GET"}),
         raise_on_status=False,
+        # Open-Meteo can ask clients to wait a minute; fail fast rather than hang the request.
+        respect_retry_after_header=False,
     )
     session = requests.Session()
     session.mount("https://", HTTPAdapter(max_retries=retry))
@@ -48,6 +51,11 @@ def get_json(url: str, params: dict[str, Any], *, service: str) -> Any:
         logger.warning("%s request failed: %s", service, type(exc).__name__)
         raise ExternalServiceError(f"{service} is unreachable. Please try again.") from exc
 
+    if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
+        logger.warning("%s rate limit reached", service)
+        raise ExternalServiceError(
+            f"{service} rate limit reached. Please wait a minute and try again."
+        )
     if not response.ok:
         logger.warning("%s returned HTTP %s", service, response.status_code)
         raise ExternalServiceError(
